@@ -329,6 +329,10 @@
   background: #fff;
   touch-action: none;
   cursor: crosshair;
+  /* iPad で長押ししたときの選択・メニューを出さない */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .mt-swatch {

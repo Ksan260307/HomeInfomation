@@ -456,7 +456,8 @@ export function OekakiTile() {
   const size = useTileSize();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [color, setColor] = useState(PEN_COLORS[1]);
-  const last = useRef<{ x: number; y: number } | null>(null);
+  /** 指（ペン）ごとの直前の位置。複数の指で同時に描けるよう pointerId ごとに持つ */
+  const strokes = useRef(new Map<number, { x: number; y: number }>());
 
   // タイルの大きさに合わせてキャンバスの解像度をそろえる（描いた絵は保持）
   useEffect(() => {
@@ -480,25 +481,30 @@ export function OekakiTile() {
     if (ctx && snapshot) ctx.drawImage(snapshot, 0, 0, w, h);
   }, [size.width, size.height]);
 
-  const point = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const cv = e.currentTarget;
+  const point = (cv: HTMLCanvasElement, e: { clientX: number; clientY: number }) => {
     const rect = cv.getBoundingClientRect();
     return { x: ((e.clientX - rect.left) / rect.width) * cv.width, y: ((e.clientY - rect.top) / rect.height) * cv.height };
   };
   const draw = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const from = strokes.current.get(e.pointerId);
     const ctx = e.currentTarget.getContext('2d');
-    if (!ctx || !last.current) return;
-    const p = point(e);
+    if (!ctx || !from) return;
     const dpr = window.devicePixelRatio || 1;
     ctx.strokeStyle = color;
     ctx.lineWidth = (color === '#ffffff' ? 22 : 6) * dpr;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    // 速く動かしたときに間引かれた点も使って、なめらかな線にする
+    const events = typeof e.nativeEvent.getCoalescedEvents === 'function' ? e.nativeEvent.getCoalescedEvents() : [];
+    const points = (events.length ? events : [e]).map((ev) => point(e.currentTarget, ev));
     ctx.beginPath();
-    ctx.moveTo(last.current.x, last.current.y);
-    ctx.lineTo(p.x, p.y);
+    ctx.moveTo(from.x, from.y);
+    for (const p of points) ctx.lineTo(p.x, p.y);
     ctx.stroke();
-    last.current = p;
+    strokes.current.set(e.pointerId, points[points.length - 1]);
+  };
+  const end = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    strokes.current.delete(e.pointerId);
   };
   const clear = () => {
     const cv = canvasRef.current;
@@ -510,13 +516,21 @@ export function OekakiTile() {
         ref={canvasRef}
         className="mt-canvas"
         onPointerDown={(e) => {
+          // タイルの長押し（編集モード）やページのスワイプに伝えない
+          e.stopPropagation();
           e.currentTarget.setPointerCapture(e.pointerId);
-          last.current = point(e);
+          const p = point(e.currentTarget, e);
+          strokes.current.set(e.pointerId, { x: p.x - 0.01, y: p.y });
           draw(e);
         }}
-        onPointerMove={draw}
-        onPointerUp={() => (last.current = null)}
-        onPointerCancel={() => (last.current = null)}
+        onPointerMove={(e) => {
+          e.stopPropagation();
+          draw(e);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onLostPointerCapture={end}
+        onContextMenu={(e) => e.preventDefault()}
       />
       <div className="mt-btns" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
         {PEN_COLORS.slice(0, atLeast(size.size, 'm') ? PEN_COLORS.length : 4).map((c) => (
