@@ -15,7 +15,7 @@ export interface TileComponentProps {
   props: Record<string, unknown>;
 }
 
-export type TileCategory = 'basic' | 'info' | 'family' | 'kids' | 'tools';
+export type TileCategory = 'basic' | 'info' | 'weather' | 'family' | 'kids' | 'tools';
 
 export interface TileDefinition {
   type: string;
@@ -36,7 +36,8 @@ export interface TileDefinition {
 export const CATEGORY_LABELS: Record<TileCategory, string> = {
   basic: '基本',
   info: '情報・ニュース',
+  weather: '天気・自然',
   family: '家族・くらし',
   kids: 'こども',
-  tools: 'ツール',
+  tools: 'ツール・あそび',
 };

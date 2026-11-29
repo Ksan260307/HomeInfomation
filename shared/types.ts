@@ -189,6 +189,8 @@ export interface ListItem {
 export interface BoardsState {
   memos: MemoNote[];
   lists: Record<string, ListItem[]>;
+  /** タイルごとの共有データ（献立・習慣・カウンターなど。キーは英数字） */
+  kv: Record<string, unknown>;
   updatedAt: number;
 }
 
@@ -239,6 +241,25 @@ export interface CalendarEvent {
 export interface CalendarResponse {
   events: CalendarEvent[];
   errors: string[];
+  fetchedAt: number;
+}
+
+/** 地震情報（気象庁） */
+export interface QuakeItem {
+  id: string;
+  /** 発生時刻（ミリ秒） */
+  at: number;
+  place: string;
+  magnitude: number | null;
+  /** 最大震度（'1'〜'7'、'5-' '5+' など） */
+  maxIntensity: string;
+  /** 設定の地域（都道府県）での最大震度 */
+  localIntensity?: string;
+  depthKm: number | null;
+}
+
+export interface QuakeResponse {
+  items: QuakeItem[];
   fetchedAt: number;
 }
 

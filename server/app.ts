@@ -15,14 +15,15 @@ import type {
   LayoutState,
   ListItem,
   PublicSettings,
+  QuakeResponse,
   RemoteCommand,
   WarningResponse,
 } from '../shared/types';
 import { TtlCache } from './lib/cache';
 import { fetchJson, fetchText, isHttpUrl } from './lib/http';
 import { parseIcs } from './lib/ics';
-import { buildAreaList, parseWarnings, type AreaList } from './lib/jma';
-import { normalizeBoards, normalizeLayout } from './lib/normalize';
+import { buildAreaList, parseQuakes, parseWarnings, type AreaList } from './lib/jma';
+import { KV_MAX_BYTES, isKvKey, kvSize, normalizeBoards, normalizeLayout } from './lib/normalize';
 import { mergeFeedItems, parseFeed } from './lib/rss';
 import { TIGERS_OFFICIAL_NEWS_URL, extractFlyers, parseTigersOfficial } from './lib/scrape';
 import { RemoteHub } from './lib/remote';
@@ -240,6 +241,20 @@ export function createApp(opts: AppOptions) {
     res.json(b);
   });
 
+  // タイルの共有データ（献立・習慣・カウンターなど）。value が null なら削除
+  api.put('/kv/:key', async (req, res) => {
+    const key = String(req.params.key);
+    if (!isKvKey(key)) return res.status(400).json({ error: 'キーが不正です' });
+    const value: unknown = req.body?.value;
+    if (value !== null && value !== undefined && kvSize(value) > KV_MAX_BYTES) return res.status(413).json({ error: 'データが大きすぎます' });
+    const b = await boardsStore.update((cur) => {
+      if (value === null || value === undefined) delete cur.kv[key];
+      else cur.kv[key] = value;
+      return touch(cur);
+    });
+    res.json(b);
+  });
+
   // ------------------------------------------------------------------ 天気（Open-Meteo / 無料・キー不要）
   const coord = (v: unknown, fallback: number, min: number, max: number) => {
     const n = Number(v);
@@ -253,10 +268,22 @@ export function createApp(opts: AppOptions) {
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation' +
-      '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
+      '&hourly=temperature_2m,precipitation_probability,weather_code,is_day,precipitation,relative_humidity_2m,apparent_temperature,pressure_msl,wind_speed_10m' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max' +
       '&timezone=Asia%2FTokyo&forecast_days=7&wind_speed_unit=ms';
     const data = await cache.get(`weather:${lat.toFixed(3)},${lon.toFixed(3)}`, 10 * MIN, () => fetchJson(url));
+    res.json(data);
+  });
+
+  // 大気の状態（PM2.5・黄砂など / Open-Meteo Air Quality・無料・キー不要）
+  api.get('/air', async (req, res) => {
+    const s = await settingsStore.read();
+    const lat = coord(req.query.lat, s.location.lat, -90, 90);
+    const lon = coord(req.query.lon, s.location.lon, -180, 180);
+    const url =
+      `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
+      '&current=pm2_5,pm10,dust,uv_index&hourly=pm2_5,dust&timezone=Asia%2FTokyo&forecast_days=2';
+    const data = await cache.get(`air:${lat.toFixed(3)},${lon.toFixed(3)}`, 30 * MIN, () => fetchJson(url));
     res.json(data);
   });
 
@@ -319,6 +346,14 @@ export function createApp(opts: AppOptions) {
     const data = await cache.get(`jma:warn:${office}`, 5 * MIN, () => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${office}.json`));
     const parsed = parseWarnings(data, area);
     const body: WarningResponse = { areaName: loc.jmaArea === area ? loc.jmaAreaName : area, ...parsed, fetchedAt: Date.now() };
+    res.json(body);
+  });
+
+  // 地震情報（気象庁）
+  api.get('/jma/quakes', async (_req, res) => {
+    const loc = (await settingsStore.read()).location;
+    const list = await cache.get('jma:quakes', 3 * MIN, () => fetchJson('https://www.jma.go.jp/bosai/quake/data/list.json'));
+    const body: QuakeResponse = { items: parseQuakes(list, loc.jmaOffice.slice(0, 2)), fetchedAt: Date.now() };
     res.json(body);
   });
 

@@ -87,6 +87,21 @@ describe('shared boards', () => {
   });
 });
 
+describe('shared tile data (kv)', () => {
+  it('saves, replaces and deletes values, and rejects bad keys or huge values', async () => {
+    let b = await call<BoardsState>('PUT', '/kv/mealPlan', { value: { '2026-11-29': 'カレー' } });
+    expect(b.kv.mealPlan).toEqual({ '2026-11-29': 'カレー' });
+    b = await call<BoardsState>('PUT', '/kv/counter.kids', { value: 3 });
+    expect(b.kv['counter.kids']).toBe(3);
+    b = await call<BoardsState>('PUT', '/kv/counter.kids', { value: null });
+    expect('counter.kids' in b.kv).toBe(false);
+    await expect(call('PUT', '/kv/bad key!', { value: 1 })).rejects.toThrow('400');
+    await expect(call('PUT', '/kv/big', { value: 'x'.repeat(70 * 1024) })).rejects.toThrow('413');
+    const exported = await call<ExportBundle>('GET', '/export');
+    expect(exported.boards.kv.mealPlan).toEqual({ '2026-11-29': 'カレー' });
+  });
+});
+
 describe('export / import', () => {
   it('exports without secrets by default and keeps current secrets on import', async () => {
     const s = await call<PublicSettings>('GET', '/settings');

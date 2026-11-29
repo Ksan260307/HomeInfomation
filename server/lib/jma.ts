@@ -1,4 +1,4 @@
-import type { WarningItem } from '../../shared/types';
+import type { QuakeItem, WarningItem } from '../../shared/types';
 
 /**
  * 気象庁 防災気象情報（2026年5月以降の新体系 = r8）の警報・注意報コード。
@@ -109,4 +109,60 @@ export function buildAreaList(json: unknown): AreaList {
   }
   for (const list of Object.values(cities)) list.sort((x, y) => x.code.localeCompare(y.code));
   return { offices, cities };
+}
+
+// ---------------------------------------------------------------------------
+// 地震情報（https://www.jma.go.jp/bosai/quake/data/list.json）
+// ---------------------------------------------------------------------------
+
+interface QuakeJson {
+  eid?: string;
+  ttl?: string;
+  at?: string;
+  anm?: string;
+  mag?: string;
+  maxi?: string;
+  cod?: string;
+  int?: { code?: string; maxi?: string }[];
+}
+
+const INTENSITY_ORDER = ['1', '2', '3', '4', '5-', '5+', '6-', '6+', '7'];
+export const intensityRank = (v: string | undefined) => (v ? INTENSITY_ORDER.indexOf(v) : -1);
+
+/** 震源の深さ（cod の末尾 "-10000/" はメートル）。不明なら null */
+function depthOf(cod: string | undefined): number | null {
+  const m = cod?.match(/([+-]\d+)\/?$/);
+  if (!m) return null;
+  const meters = Math.abs(Number(m[1]));
+  return Number.isFinite(meters) ? Math.round(meters / 1000) : null;
+}
+
+/**
+ * 気象庁の地震一覧から、震度が観測された地震を新しい順に取り出す。
+ * 同じ地震（eid）の続報は最新のものだけを使う。prefCode（都道府県コード2桁）があればその県の最大震度も付ける。
+ */
+export function parseQuakes(json: unknown, prefCode?: string, limit = 20): QuakeItem[] {
+  if (!Array.isArray(json)) return [];
+  const seen = new Set<string>();
+  const out: QuakeItem[] = [];
+  for (const q of json as QuakeJson[]) {
+    if (!q?.eid || seen.has(q.eid) || !q.anm || !q.at) continue;
+    if (!q.maxi || intensityRank(q.maxi) < 0) continue;
+    seen.add(q.eid);
+    const at = Date.parse(q.at);
+    if (!Number.isFinite(at)) continue;
+    const mag = Number(q.mag);
+    const local = prefCode ? q.int?.find((i) => i.code === prefCode)?.maxi : undefined;
+    out.push({
+      id: q.eid,
+      at,
+      place: q.anm,
+      magnitude: q.mag && Number.isFinite(mag) ? mag : null,
+      maxIntensity: q.maxi,
+      localIntensity: local && intensityRank(local) >= 0 ? local : undefined,
+      depthKm: depthOf(q.cod),
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
 }

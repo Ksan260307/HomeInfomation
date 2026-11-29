@@ -64,8 +64,19 @@ function normalizeItem(i: unknown): ListItem | null {
   };
 }
 
+/** タイルの共有データ（kv）のキーと大きさの上限 */
+export const KV_MAX_BYTES = 64 * 1024;
+export const isKvKey = (key: string) => /^[\w.-]{1,60}$/.test(key);
+export const kvSize = (value: unknown) => {
+  try {
+    return JSON.stringify(value)?.length ?? Infinity;
+  } catch {
+    return Infinity;
+  }
+};
+
 export function normalizeBoards(raw: unknown): BoardsState {
-  const out: BoardsState = { memos: [], lists: {}, updatedAt: 0 };
+  const out: BoardsState = { memos: [], lists: {}, kv: {}, updatedAt: 0 };
   if (!isObj(raw)) return out;
   out.updatedAt = num(raw.updatedAt, 0);
   if (Array.isArray(raw.memos)) out.memos = raw.memos.map(normalizeMemo).filter((x): x is MemoNote => x !== null);
@@ -73,6 +84,11 @@ export function normalizeBoards(raw: unknown): BoardsState {
     for (const [key, items] of Object.entries(raw.lists)) {
       if (!/^[\w-]{1,40}$/.test(key) || !Array.isArray(items)) continue;
       out.lists[key] = items.map(normalizeItem).filter((x): x is ListItem => x !== null);
+    }
+  }
+  if (isObj(raw.kv)) {
+    for (const [key, value] of Object.entries(raw.kv)) {
+      if (isKvKey(key) && value !== undefined && value !== null && kvSize(value) <= KV_MAX_BYTES) out.kv[key] = value;
     }
   }
   return out;

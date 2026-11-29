@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseIcs } from './ics';
-import { buildAreaList, parseWarnings } from './jma';
+import { buildAreaList, parseQuakes, parseWarnings } from './jma';
 import { mergeFeedItems, parseFeed } from './rss';
 import { extractFlyers, parseTigersOfficial } from './scrape';
 import { expandTimeTreeEvents } from './timetree';
@@ -103,6 +103,23 @@ describe('jma', () => {
       class20s: { '2710000': { name: '大阪市', parent: '270001' } },
     });
     expect(list.cities['270000']).toEqual([{ code: '2710000', name: '大阪市' }]);
+  });
+});
+
+describe('quakes', () => {
+  it('keeps the latest report per quake, newest first, with local intensity', () => {
+    const list = [
+      { eid: 'e2', ttl: '震源・震度情報', at: '2026-11-29T16:54:00+09:00', anm: '大阪府北部', mag: '4.2', maxi: '4', cod: '+34.8+135.6-10000/', int: [{ code: '27', maxi: '3' }, { code: '26', maxi: '4' }] },
+      { eid: 'e2', ttl: '震度速報', at: '2026-11-29T16:54:00+09:00', anm: '大阪府北部', maxi: '4' },
+      { eid: 'e1', ttl: '震源に関する情報', at: '2026-11-28T10:00:00+09:00', anm: '遠地', mag: '6.0', maxi: '' },
+      { eid: 'e0', ttl: '震源・震度情報', at: '2026-11-27T01:00:00+09:00', anm: '熊本県熊本地方', mag: 'Ｍ不明', maxi: '5-' },
+    ];
+    const q = parseQuakes(list, '27');
+    expect(q.map((x) => x.id)).toEqual(['e2', 'e0']);
+    expect(q[0]).toMatchObject({ place: '大阪府北部', magnitude: 4.2, maxIntensity: '4', localIntensity: '3', depthKm: 10 });
+    expect(q[1].magnitude).toBeNull();
+    expect(q[1].localIntensity).toBeUndefined();
+    expect(parseQuakes({})).toEqual([]);
   });
 });
 

@@ -991,6 +991,24 @@ select.input option {
 
 /* ------------------------------------------------------------------ タイル追加 */
 
+.picker-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 4px;
+}
+
+.picker-empty {
+  color: var(--text-3);
+  text-align: center;
+  margin: 24px 0;
+}
+
+.picker-section h3 small {
+  margin-left: 0.4em;
+  font-weight: 500;
+}
+
 .picker-section h3 {
   font-size: 0.82em;
   color: var(--text-3);

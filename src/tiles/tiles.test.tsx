@@ -23,6 +23,9 @@ const FIXTURES: Record<string, unknown> = {
       precipitation_probability: Array(48).fill(10),
       weather_code: Array(48).fill(3),
       is_day: Array(48).fill(1),
+      relative_humidity_2m: Array(48).fill(55),
+      wind_speed_10m: Array(48).fill(3),
+      pressure_msl: Array.from({ length: 48 }, (_, i) => 1015 - i * 0.5),
     },
     daily: {
       time: ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28'],
@@ -30,9 +33,9 @@ const FIXTURES: Record<string, unknown> = {
       temperature_2m_max: [11, 12, 13, 14, 15, 16, 17],
       temperature_2m_min: [5, 4, 3, 2, 1, 0, -1],
       precipitation_probability_max: [0, 10, 20, 80, 0, 0, 0],
-      sunrise: [],
-      sunset: [],
-      uv_index_max: [],
+      sunrise: ['2026-11-22T06:38', '2026-11-23T06:39'],
+      sunset: ['2026-11-22T16:49', '2026-11-23T16:48'],
+      uv_index_max: [3.2],
     },
   },
   '/api/feeds': {
@@ -58,10 +61,17 @@ const FIXTURES: Record<string, unknown> = {
   },
   '/api/calendar/events': { events: [{ id: 'e', title: '保育園の参観日', start: now + 3600_000, end: now + 7200_000, allDay: false, calendar: 'TimeTree' }], errors: [], fetchedAt: now },
   '/api/jma/radar': { past: [{ basetime: '20261122120000', validtime: '20261122120000' }], future: [{ basetime: '20261122120000', validtime: '20261122123000' }] },
+  '/api/air': { current: { pm2_5: 12, pm10: 20, dust: 25, uv_index: 1.2 }, hourly: { time: ['2026-11-22T22:00'], pm2_5: [14], dust: [20] } },
+  '/api/jma/quakes': {
+    items: [{ id: 'q1', at: now - 3600_000, place: '大阪府北部', magnitude: 4.1, maxIntensity: '3', localIntensity: '2', depthKm: 10 }],
+    fetchedAt: now,
+  },
   '/api/photos': { dir: 'C:/photos', files: [{ name: 'a.jpg', url: '/api/photos/file/a.jpg' }] },
 };
 
 beforeAll(() => {
+  // jsdom はキャンバス描画に未対応（おえかきタイル）
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
   // jsdom に無い API を最小限用意する（雨雲レーダーの地図が使用）
   vi.stubGlobal(
     'ResizeObserver',
