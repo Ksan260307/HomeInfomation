@@ -45,6 +45,8 @@ export const api = {
     request<BoardsState>('PATCH', `/lists/${list}/items/${id}`, patch),
   deleteItem: (list: string, id: string) => request<BoardsState>('DELETE', `/lists/${list}/items/${id}`),
   clearDone: (list: string) => request<BoardsState>('POST', `/lists/${list}/clear-done`),
+  /** タイルの共有データを保存する（null で削除） */
+  putKv: (key: string, value: unknown) => request<BoardsState>('PUT', `/kv/${encodeURIComponent(key)}`, { value }),
 
   setLock: (enabled: boolean) => request<{ enabled: boolean }>('PUT', '/lock', { enabled }),
 

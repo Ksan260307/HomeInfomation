@@ -14,6 +14,7 @@ import { KidsQuizTile, TriviaTile } from './QuizTiles';
 import { ShortcutTile } from './ShortcutTile';
 import type { TileComponentProps, TileDefinition } from './types';
 import { WeatherTile } from './WeatherTile';
+import { MORE_TILES } from './more/registry';
 import { WifiTile } from './WifiTile';
 
 // 地図ライブラリ（Leaflet）は雨雲レーダーを使うときだけ読み込む
@@ -321,7 +322,7 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
     name: '雨雲レーダー',
     description: '気象庁の雨雲の動き（過去1時間＋予報）',
     icon: '🌧️',
-    category: 'info',
+    category: 'weather',
     defaultSize: { w: 4, h: 3 },
     minSize: { w: 2, h: 2 },
     component: RadarTile,
@@ -338,7 +339,7 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
     name: '警報・注意報',
     description: 'お住まいの地域の気象警報（気象庁）',
     icon: '⚠️',
-    category: 'info',
+    category: 'weather',
     defaultSize: { w: 2, h: 2 },
     minSize: { w: 1, h: 1 },
     component: WarningTile,
@@ -378,6 +379,7 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
       { key: 'interval', label: '切り替え間隔（秒・空欄なら設定値）', type: 'number', min: 3, max: 3600 },
     ],
   },
+  ...MORE_TILES,
 ];
 
 const BY_TYPE = new Map(TILE_DEFINITIONS.map((d) => [d.type, d]));

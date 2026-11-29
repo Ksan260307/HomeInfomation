@@ -1,0 +1,390 @@
+/* 追加タイル共通のスタイル。大きさは cqmin（タイルの短い辺に対する割合）で自動調整する */
+
+.mt {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.mt-center {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.3em;
+}
+
+.mt-big {
+  font-size: clamp(22px, 24cqmin, 140px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.mt-mid {
+  font-size: clamp(16px, 12cqmin, 64px);
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-emoji {
+  font-size: clamp(26px, 26cqmin, 150px);
+  line-height: 1;
+}
+
+.mt-sub {
+  color: var(--text-2);
+  font-size: 0.85em;
+}
+
+.mt-faint {
+  color: var(--text-3);
+  font-size: 0.8em;
+}
+
+.mt-strong {
+  font-weight: 700;
+}
+
+.mt-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: none;
+}
+
+.mt-list::-webkit-scrollbar {
+  display: none;
+}
+
+.mt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0.7em;
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg);
+  min-width: 0;
+}
+
+.mt-row > .mt-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mt-bar {
+  height: 0.55em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  overflow: hidden;
+}
+
+.mt-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar, var(--accent));
+  transition: width 0.4s var(--ease-out);
+}
+
+.mt-level {
+  display: inline-block;
+  padding: 0.15em 0.7em;
+  border-radius: 999px;
+  font-weight: 750;
+  color: #fff;
+  background: var(--lv, var(--accent));
+}
+
+.mt-svg {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.mt-svg text {
+  fill: var(--text-2);
+  font-size: 11px;
+}
+
+/* タイル内のボタン（共通の .btn は all: unset なので .mt を付けて優先させる） */
+.mt .mt-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  padding: 0.45em 0.9em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  border: 1px solid var(--line);
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.mt .mt-btn:active {
+  transform: scale(0.95);
+}
+
+.mt .mt-btn.is-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+.mt .mt-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.mt .mt-btn.is-big {
+  font-size: clamp(14px, 7cqmin, 30px);
+  padding: 0.5em 1.1em;
+}
+
+.mt .mt-check {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 0.7em;
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg);
+  min-width: 0;
+  transition: background 0.15s;
+}
+
+.mt .mt-check.is-done {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.mt .mt-check.is-done .mt-grow {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+
+.mt-box {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 0.4em;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 0.9em;
+  font-weight: 800;
+}
+
+.is-done > .mt-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.mt-form {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.mt-form .input {
+  padding: 0.4em 0.7em;
+  font-size: 16px;
+  min-width: 0;
+}
+
+.mt-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.mt-cell {
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  background: var(--chip-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.3em;
+  overflow: hidden;
+}
+
+.mt-pop {
+  animation: mt-pop 0.45s var(--ease-out);
+}
+
+@keyframes mt-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mt-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-12deg) scale(1.05);
+  }
+  75% {
+    transform: rotate(12deg) scale(1.05);
+  }
+}
+
+/* ---- アナログ時計 ---- */
+.mt-clock {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.mt-clock .face {
+  fill: color-mix(in srgb, var(--tile-bg-strong) 60%, transparent);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.mt-clock .tick {
+  stroke: var(--text-3);
+  stroke-linecap: round;
+}
+
+.mt-clock .tick.is-hour {
+  stroke: var(--text-1);
+  stroke-width: 3;
+}
+
+.mt-clock .num {
+  fill: var(--text-1);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.mt-clock .hand {
+  stroke-linecap: round;
+  stroke: var(--text-1);
+}
+
+.mt-clock .hand.is-min {
+  stroke: var(--text-1);
+}
+
+.mt-clock .hand.is-sec {
+  stroke: var(--accent);
+}
+
+/* ---- おえかき ---- */
+.mt-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.mt-swatch {
+  all: unset;
+  cursor: pointer;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+}
+
+.mt-swatch.is-on {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- 深呼吸 ---- */
+.mt-breath {
+  width: min(70cqmin, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
+  display: grid;
+  place-items: center;
+  font-weight: 750;
+  transition: transform linear;
+}
+
+/* ---- サイコロ ---- */
+.mt-die {
+  width: clamp(40px, 34cqmin, 160px);
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 12%;
+  box-sizing: border-box;
+}
+
+.mt-die.is-rolling {
+  animation: mt-shake 0.15s linear infinite;
+}
+
+.mt-die i {
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: auto;
+  background: #222;
+}
+
+.mt-die.is-one i {
+  background: #d7263d;
+  width: 90%;
+}

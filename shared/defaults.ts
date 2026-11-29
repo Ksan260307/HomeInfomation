@@ -96,7 +96,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export const EMPTY_LAYOUT: LayoutState = { profiles: {}, updatedAt: 0 };
 
-export const EMPTY_BOARDS: BoardsState = { memos: [], lists: {}, updatedAt: 0 };
+export const EMPTY_BOARDS: BoardsState = { memos: [], lists: {}, kv: {}, updatedAt: 0 };
 
 type Plain = Record<string, unknown>;
 const isPlainObject = (v: unknown): v is Plain => typeof v === 'object' && v !== null && !Array.isArray(v);

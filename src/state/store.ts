@@ -101,7 +101,7 @@ export const useApp = create<AppState>((set, get) => ({
   serverOnline: true,
   settings: readLocal<PublicSettings>(LS_SETTINGS) ?? initialSettings,
   layout: readLocal<LayoutState>(LS_LAYOUT) ?? { profiles: {}, updatedAt: 0 },
-  boards: { memos: [], lists: {}, updatedAt: 0 },
+  boards: { memos: [], lists: {}, kv: {}, updatedAt: 0 },
   autoProfile: detectProfile(window.innerWidth, window.innerHeight),
   profileChoice: (readLocal<ProfileChoice>(LS_PROFILE) ?? 'auto') as ProfileChoice,
   editMode: false,
