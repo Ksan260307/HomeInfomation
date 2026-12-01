@@ -422,7 +422,13 @@ export function PhotoTile({ props }: TileComponentProps) {
   const settingsInterval = useApp((s) => s.settings.photos.intervalSec);
   const interval = Math.max(3, Number(props.interval) || settingsInterval || 15) * 1000;
   const now = useNow(1000);
-  const fit = props.fit === 'contain' ? 'contain' : 'cover';
+  // 表示方法（既定は「写真全体」：タイルの大きさに合わせて縮小・拡大し、写真が切れないようにする）
+  // ※ 以前の設定キー fit は「タイルいっぱい」で保存されていることが多いため、新しいキー fitMode を使う
+  const fit = props.fitMode === 'cover' ? 'cover' : 'contain';
+  const size = useTileSize();
+  // 小さいタイルには小さい画像を取り寄せる（ホームアルバムの写真のみ。通信量と負荷を減らす）
+  const px = Math.max(size.width, size.height) * (window.devicePixelRatio || 1);
+  const sized = (url: string) => (url.startsWith('/api/homealbum/image') && px <= 1280 ? `${url}&w=1280` : url);
   const files = useMemo(() => data?.files ?? [], [data]);
   const order = useMemo(() => {
     const idx = files.map((_, i) => i);
@@ -435,18 +441,20 @@ export function PhotoTile({ props }: TileComponentProps) {
     return idx;
   }, [files, props.shuffle]);
   const pos = Math.floor(now / interval);
-  const current = files.length ? files[order[pos % files.length]] : null;
+  const picked = files.length ? files[order[pos % files.length]] : null;
+  const current = picked ? { ...picked, url: sized(picked.url) } : null;
   const prevRef = useRef<string | null>(null);
   const [prev, setPrev] = useState<string | null>(null);
 
-  const nextUrl = files.length > 1 ? files[order[(pos + 1) % files.length]].url : null;
+  const nextUrl = files.length > 1 ? sized(files[order[(pos + 1) % files.length]].url) : null;
 
+  const currentUrl = current?.url ?? null;
   useEffect(() => {
-    if (current && prevRef.current !== current.url) {
+    if (currentUrl && prevRef.current !== currentUrl) {
       setPrev(prevRef.current);
-      prevRef.current = current.url;
+      prevRef.current = currentUrl;
     }
-  }, [current]);
+  }, [currentUrl]);
 
   // 次の写真を先に読み込んでおき、切り替えた瞬間に表示できるようにする
   useEffect(() => {
@@ -469,7 +477,7 @@ export function PhotoTile({ props }: TileComponentProps) {
     <div className={`photo fit-${fit}`}>
       {prev && prev !== current.url && <img key={`p-${prev}`} className="photo-img is-prev" src={prev} alt="" />}
       <img key={current.url} className="photo-img is-current" src={current.url} alt={current.name} />
-      {fit === 'contain' && <img className="photo-bg" src={current.url} alt="" aria-hidden="true" />}
+      {fit === 'contain' && <img key={`bg-${current.url}`} className="photo-bg" src={current.url} alt="" aria-hidden="true" />}
     </div>
   );
 }
