@@ -600,6 +600,28 @@
   }
 }
 
+/* 前の写真は新しい写真に重ねて消していく（「写真全体」では余白から前の写真が見えないように） */
+.photo-img.is-prev {
+  animation: photo-out 1.2s var(--ease-out) forwards;
+}
+
+@keyframes photo-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 余白の背景（ぼかした写真）も切り替えに合わせてなめらかに */
+.photo-bg {
+  animation: photo-bg-in 1.2s var(--ease-out);
+}
+
+@keyframes photo-bg-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   word-break: break-all;

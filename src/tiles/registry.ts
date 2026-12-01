@@ -364,7 +364,7 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
     minSize: { w: 1, h: 1 },
     component: PhotoTile,
     bare: true,
-    defaultProps: { fit: 'cover', shuffle: true, source: 'folder', albums: '' },
+    defaultProps: { fitMode: 'contain', shuffle: true, source: 'folder', albums: '' },
     options: [
       {
         key: 'source',
@@ -383,12 +383,12 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
         help: 'ホームアルバムを選んだときだけ使います',
       },
       {
-        key: 'fit',
+        key: 'fitMode',
         label: '表示方法',
         type: 'select',
         options: [
-          { value: 'cover', label: 'タイルいっぱい' },
-          { value: 'contain', label: '写真全体' },
+          { value: 'contain', label: '写真全体（タイルに合わせて縮小・拡大）' },
+          { value: 'cover', label: 'タイルいっぱい（はみ出た部分は切れる）' },
         ],
       },
       { key: 'shuffle', label: 'シャッフル', type: 'toggle' },
