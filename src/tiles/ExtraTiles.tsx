@@ -415,7 +415,10 @@ export function AnniversaryTile() {
 // ---------------------------------------------------------------------------
 
 export function PhotoTile({ props }: TileComponentProps) {
-  const { data, error } = useRemote<{ dir: string; files: { name: string; url: string }[] }>('/photos', 5 * 60_000);
+  // 写真の場所: PC のフォルダ、またはホームアルバム（HomeAlbumServer）
+  const album = props.source === 'homealbum';
+  const path = album ? `/homealbum/photos?albums=${encodeURIComponent(String(props.albums ?? '').trim())}` : '/photos';
+  const { data, error } = useRemote<{ dir: string; total?: number; files: { name: string; url: string }[] }>(path, 5 * 60_000);
   const settingsInterval = useApp((s) => s.settings.photos.intervalSec);
   const interval = Math.max(3, Number(props.interval) || settingsInterval || 15) * 1000;
   const now = useNow(1000);
@@ -436,6 +439,8 @@ export function PhotoTile({ props }: TileComponentProps) {
   const prevRef = useRef<string | null>(null);
   const [prev, setPrev] = useState<string | null>(null);
 
+  const nextUrl = files.length > 1 ? files[order[(pos + 1) % files.length]].url : null;
+
   useEffect(() => {
     if (current && prevRef.current !== current.url) {
       setPrev(prevRef.current);
@@ -443,11 +448,18 @@ export function PhotoTile({ props }: TileComponentProps) {
     }
   }, [current]);
 
-  if (!data) return error ? <TileMessage icon="🖼️">写真を読み込めません</TileMessage> : <Skeleton />;
+  // 次の写真を先に読み込んでおき、切り替えた瞬間に表示できるようにする
+  useEffect(() => {
+    if (!nextUrl) return;
+    const img = new Image();
+    img.src = nextUrl;
+  }, [nextUrl]);
+
+  if (!data) return error ? <TileMessage icon="🖼️">{album ? `ホームアルバムにつながりません。ホームアルバムを起動しているか確認してください` : '写真を読み込めません'}</TileMessage> : <Skeleton />;
   if (!current)
     return (
       <TileMessage icon="🖼️">
-        PC の写真フォルダに画像を入れてください
+        {album ? (props.albums ? `「${String(props.albums)}」に合うアルバムの写真がありません` : 'ホームアルバムに写真がありません') : 'PC の写真フォルダに画像を入れてください'}
         <br />
         <small className="mono">{data.dir}</small>
       </TileMessage>

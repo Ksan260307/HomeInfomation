@@ -357,15 +357,31 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
   {
     type: 'photo',
     name: 'フォトフレーム',
-    description: 'PC のフォルダの写真をスライドショー',
+    description: 'PC のフォルダやホームアルバムの写真をスライドショー',
     icon: '🖼️',
     category: 'family',
     defaultSize: { w: 3, h: 3 },
     minSize: { w: 1, h: 1 },
     component: PhotoTile,
     bare: true,
-    defaultProps: { fit: 'cover', shuffle: true },
+    defaultProps: { fit: 'cover', shuffle: true, source: 'folder', albums: '' },
     options: [
+      {
+        key: 'source',
+        label: '写真の場所',
+        type: 'select',
+        options: [
+          { value: 'folder', label: 'PC のフォルダ（設定 → 写真）' },
+          { value: 'homealbum', label: 'ホームアルバム' },
+        ],
+      },
+      {
+        key: 'albums',
+        label: 'ホームアルバムのアルバム（名前の一部をカンマ区切り・空欄ならすべて）',
+        type: 'text',
+        placeholder: '例: 運動会, ユニバ',
+        help: 'ホームアルバムを選んだときだけ使います',
+      },
       {
         key: 'fit',
         label: '表示方法',

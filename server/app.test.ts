@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
@@ -99,6 +100,68 @@ describe('shared tile data (kv)', () => {
     await expect(call('PUT', '/kv/big', { value: 'x'.repeat(70 * 1024) })).rejects.toThrow('413');
     const exported = await call<ExportBundle>('GET', '/export');
     expect(exported.boards.kv.mealPlan).toEqual({ '2026-11-29': 'カレー' });
+  });
+});
+
+describe('home album (HomeAlbumServer) relay', () => {
+  it('lists albums and photos and relays resized images', async () => {
+    const seen: string[] = [];
+    const album = createServer((req, res) => {
+      seen.push(req.url ?? '');
+      const u = new URL(req.url ?? '/', 'http://x');
+      if (u.pathname === '/api/albums') return res.end(JSON.stringify([{ id: 'a1', name: '20261103_運動会', allowUpload: true }, { id: 'b2', name: '20261028_ユニバ' }]));
+      if (u.pathname === '/api/gallery')
+        return res.end(
+          JSON.stringify({
+            albums: { a1: '20261103_運動会', b2: '20261028_ユニバ' },
+            items: [
+              { album: 'a1', path: 'day1/IMG_1.jpg', type: 'image', mtime: 1, size: 10 },
+              { album: 'a1', path: 'movie.mp4', type: 'video', mtime: 2, size: 20 },
+              { album: 'b2', path: 'P 2.heic', type: 'image', mtime: 3, size: 30 },
+            ],
+          }),
+        );
+      if (u.pathname === '/api/preview') {
+        res.setHeader('Content-Type', 'image/jpeg');
+        return res.end(Buffer.from(`JPEG:${u.searchParams.get('album')}:${u.searchParams.get('path')}:${u.searchParams.get('w')}`));
+      }
+      res.statusCode = 404;
+      res.end();
+    });
+    await new Promise<void>((r) => album.listen(0, '127.0.0.1', () => r()));
+    try {
+      const s = await call<PublicSettings>('GET', '/settings');
+      s.photos.homeAlbumUrl = `http://127.0.0.1:${(album.address() as AddressInfo).port}/`;
+      await call('PUT', '/settings', s);
+
+      const albums = await call<{ albums: { id: string; name: string }[] }>('GET', '/homealbum/albums');
+      expect(albums.albums).toEqual([
+        { id: 'a1', name: '20261103_運動会' },
+        { id: 'b2', name: '20261028_ユニバ' },
+      ]);
+
+      const all = await call<{ files: { name: string; url: string }[]; total: number }>('GET', '/homealbum/photos');
+      expect(all.total).toBe(2); // 動画は除く
+      const some = await call<{ files: { name: string; url: string }[] }>('GET', `/homealbum/photos?albums=${encodeURIComponent('ユニバ')}`);
+      expect(some.files.map((f) => f.name)).toEqual(['20261028_ユニバ/P 2.heic']);
+
+      const img = await fetch(`${base}${some.files[0].url}`);
+      expect(img.headers.get('content-type')).toBe('image/jpeg');
+      expect(img.headers.get('cache-control')).toContain('immutable');
+      expect(await img.text()).toBe('JPEG:b2:P 2.heic:1920');
+
+      expect((await fetch(`${base}/api/homealbum/image?album=../x&path=a.jpg`)).status).toBe(400);
+    } finally {
+      album.close();
+    }
+  });
+
+  it('reports when the home album server is not running', async () => {
+    const s = await call<PublicSettings>('GET', '/settings');
+    s.photos.homeAlbumUrl = 'http://127.0.0.1:1';
+    await call('PUT', '/settings', s);
+    const res = await fetch(`${base}/api/homealbum/photos?albums=none`);
+    expect(res.status).toBe(502);
   });
 });
 
