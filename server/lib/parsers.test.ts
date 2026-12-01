@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseIcs } from './ics';
+import { buildPhotoList, homeAlbumBase, matchAlbums } from './homeAlbum';
 import { buildAreaList, parseQuakes, parseWarnings } from './jma';
 import { mergeFeedItems, parseFeed } from './rss';
 import { extractFlyers, parseTigersOfficial } from './scrape';
@@ -168,5 +169,28 @@ describe('calendar', () => {
     const bd = events.find((e) => e.title === '誕生日会')!;
     expect(bd.allDay).toBe(true);
     expect(new Date(bd.start + 9 * 3600_000).toISOString().slice(0, 10)).toBe('2026-12-05');
+  });
+});
+
+describe('home album', () => {
+  it('normalizes the address and matches albums by name or id', () => {
+    expect(homeAlbumBase('')).toBe('http://127.0.0.1:8080');
+    expect(homeAlbumBase('http://192.168.0.9:8080/')).toBe('http://192.168.0.9:8080');
+    expect(homeAlbumBase('javascript:alert(1)')).toBe('http://127.0.0.1:8080');
+    const albums = { a1: '20261103_ちふゆ運動会', b2: '20261028_ユニバ', c3: '20251025_ちふゆ運動会' };
+    expect([...matchAlbums(albums, '')]).toEqual(['a1', 'b2', 'c3']);
+    expect([...matchAlbums(albums, '運動会')]).toEqual(['a1', 'c3']);
+    expect([...matchAlbums(albums, 'ユニバ、b2')]).toEqual(['b2']);
+  });
+
+  it('samples large albums the same way for the same seed', () => {
+    const items = Array.from({ length: 50 }, (_, i) => ({ album: 'a', path: `${i}.jpg`, type: 'image', mtime: i, size: 1 }));
+    const g = { albums: { a: 'A' }, items };
+    const x = buildPhotoList(g, '', 7, 10);
+    expect(x.total).toBe(50);
+    expect(x.files).toHaveLength(10);
+    expect(buildPhotoList(g, '', 7, 10).files).toEqual(x.files);
+    expect(buildPhotoList(g, '', 8, 10).files).not.toEqual(x.files);
+    expect(x.files[0].url).toMatch(/^\/api\/homealbum\/image\?album=a&path=\d+\.jpg&v=\d+-1$/);
   });
 });

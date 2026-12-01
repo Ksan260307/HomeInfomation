@@ -91,6 +91,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   photos: {
     dir: '',
     intervalSec: 15,
+    homeAlbumUrl: '',
   },
 };
 

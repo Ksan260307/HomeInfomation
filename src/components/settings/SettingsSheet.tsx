@@ -781,7 +781,32 @@ function PhotosSection({ d, update }: { d: Draft; update: Update }) {
       <Field label="切り替え間隔（秒）">
         <input className="input input--short" type="number" min={3} value={d.photos.intervalSec} onChange={(e) => update((x) => void (x.photos.intervalSec = Number(e.target.value) || 15))} />
       </Field>
+      <HomeAlbumField d={d} update={update} />
     </Section>
+  );
+}
+
+/** ホームアルバム（HomeAlbumServer）との連携。フォトフレームタイルの「写真の場所」で選べる */
+function HomeAlbumField({ d, update }: { d: Draft; update: Update }) {
+  const { data, error, reload } = useRemote<{ url: string; albums: { id: string; name: string }[] }>('/homealbum/albums', 60_000);
+  const status = error ? `⚠️ つながりません（ホームアルバムを起動してください）` : data ? `✅ ${data.url} につながっています（アルバム ${data.albums.length}件）` : '確認中…';
+  return (
+    <Field
+      label="ホームアルバムのアドレス"
+      help={
+        <>
+          フォトフレームタイルの設定で「写真の場所：ホームアルバム」を選ぶと、ホームアルバムの写真でスライドショーします。空欄なら同じ PC（http://127.0.0.1:8080）。保存後に反映されます。
+          <br />
+          {status}{' '}
+          <button type="button" className="link-btn" onClick={() => void reload()}>
+            再確認
+          </button>
+          {data && data.albums.length > 0 && <span className="mt-faint"> ／ {data.albums.map((a) => a.name).join('、')}</span>}
+        </>
+      }
+    >
+      <input className="input" value={d.photos.homeAlbumUrl} onChange={(e) => update((x) => void (x.photos.homeAlbumUrl = e.target.value))} placeholder="http://127.0.0.1:8080" />
+    </Field>
   );
 }
 

@@ -157,6 +157,8 @@ export interface AppSettings {
     /** 写真フォルダのパス（空なら data/photos） */
     dir: string;
     intervalSec: number;
+    /** ホームアルバム（HomeAlbumServer）のアドレス。空なら同じ PC の http://127.0.0.1:8080 */
+    homeAlbumUrl: string;
   };
 }
 

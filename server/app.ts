@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { DEFAULT_SETTINGS, EMPTY_BOARDS, EMPTY_LAYOUT, newId, normalizeSettings } from '../shared/defaults';
 import type {
   AppSettings,
@@ -20,9 +21,10 @@ import type {
   WarningResponse,
 } from '../shared/types';
 import { TtlCache } from './lib/cache';
-import { fetchJson, fetchText, isHttpUrl } from './lib/http';
+import { fetchJson, fetchRaw, fetchText, isHttpUrl } from './lib/http';
 import { parseIcs } from './lib/ics';
 import { buildAreaList, parseQuakes, parseWarnings, type AreaList } from './lib/jma';
+import { buildPhotoList, homeAlbumBase, type HomeAlbumGallery } from './lib/homeAlbum';
 import { KV_MAX_BYTES, isKvKey, kvSize, normalizeBoards, normalizeLayout } from './lib/normalize';
 import { mergeFeedItems, parseFeed } from './lib/rss';
 import { TIGERS_OFFICIAL_NEWS_URL, extractFlyers, parseTigersOfficial } from './lib/scrape';
@@ -467,6 +469,59 @@ export function createApp(opts: AppOptions) {
     if (!file.startsWith(path.resolve(dir)) || !existsSync(file)) throw new HttpError(404, 'not found');
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.sendFile(file);
+  });
+
+  // ------------------------------------------------------------------ ホームアルバム（HomeAlbumServer）連携
+  const homeAlbumUrl = async () => homeAlbumBase((await settingsStore.read()).photos.homeAlbumUrl);
+  const albumError = (e: unknown) =>
+    new HttpError(502, `ホームアルバムにつながりません（ホームアルバムの start.bat で起動しているか確認してください）: ${(e as Error).message}`);
+
+  api.get('/homealbum/albums', async (_req, res) => {
+    const base = await homeAlbumUrl();
+    try {
+      const list = await cache.get(`homealbum:albums:${base}`, MIN, () => fetchJson<{ id: string; name: string }[]>(`${base}/api/albums`, { timeoutMs: 5000 }));
+      res.json({ url: base, albums: list.map((a) => ({ id: a.id, name: a.name })) });
+    } catch (e) {
+      throw albumError(e);
+    }
+  });
+
+  api.get('/homealbum/photos', async (req, res) => {
+    const base = await homeAlbumUrl();
+    const filter = String(req.query.albums ?? '').slice(0, 300);
+    let gallery: HomeAlbumGallery;
+    try {
+      gallery = await cache.get(`homealbum:gallery:${base}`, 5 * MIN, () => fetchJson<HomeAlbumGallery>(`${base}/api/gallery?album=all&videos=0`, { timeoutMs: 60_000 }));
+    } catch (e) {
+      throw albumError(e);
+    }
+    // 写真が多いときは日替わりで 2000 枚を選ぶ
+    const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
+    const list = buildPhotoList(gallery, filter, day);
+    res.json({ dir: list.albums.join('、') || 'ホームアルバム', total: list.total, files: list.files });
+  });
+
+  api.get('/homealbum/image', async (req, res) => {
+    const album = String(req.query.album ?? '');
+    const file = String(req.query.path ?? '');
+    if (!/^[\w-]{1,64}$/.test(album) || !file || file.length > 1000) throw new HttpError(400, '指定が正しくありません');
+    const w = [1280, 1920].includes(Number(req.query.w)) ? Number(req.query.w) : 1920;
+    const base = await homeAlbumUrl();
+    const q = new URLSearchParams({ album, path: file, w: String(w) });
+    if (typeof req.query.v === 'string') q.set('v', req.query.v.slice(0, 40));
+    let upstream: globalThis.Response;
+    try {
+      upstream = await fetchRaw(`${base}/api/preview?${q}`, { timeoutMs: 60_000 });
+    } catch (e) {
+      throw albumError(e);
+    }
+    if (!upstream.ok || !upstream.body) throw new HttpError(upstream.status === 404 ? 404 : 502, '写真を読み込めません');
+    res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'image/jpeg');
+    // v（更新日時とサイズ）付きなら写真が変わるとアドレスも変わるので、長くキャッシュしてよい
+    res.setHeader('Cache-Control', q.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+    const len = upstream.headers.get('content-length');
+    if (len) res.setHeader('Content-Length', len);
+    Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream).pipe(res);
   });
 
   // ------------------------------------------------------------------ リモコン（スマホから表示端末を操作）
