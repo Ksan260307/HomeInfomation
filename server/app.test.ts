@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { BoardsState, ExportBundle, PublicSettings } from '../shared/types';
+import type { BoardsState, ExportBundle, MusicLibrary, PublicSettings } from '../shared/types';
 import { createApp } from './app';
 
 let server: Server;
@@ -162,6 +162,40 @@ describe('home album (HomeAlbumServer) relay', () => {
     await call('PUT', '/settings', s);
     const res = await fetch(`${base}/api/homealbum/photos?albums=none`);
     expect(res.status).toBe(502);
+  });
+});
+
+describe('music player', () => {
+  it('registers folders, lists songs and streams them with range support', async () => {
+    const root = path.join(dir, 'songs');
+    mkdirSync(path.join(root, 'Album'), { recursive: true });
+    writeFileSync(path.join(root, 'Album', '01 はじめの曲.mp3'), Buffer.alloc(1000, 7));
+    const s = await call<PublicSettings>('GET', '/settings');
+    s.music.folders = [
+      { id: '', name: '', path: ` ${root} ` },
+      { id: 'dup', name: 'dup', path: root },
+    ] as PublicSettings['music']['folders'];
+    const saved = await call<PublicSettings>('PUT', '/settings', s);
+    expect(saved.music.folders).toHaveLength(1); // 同じパスは1つに、ID と表示名は自動
+    expect(saved.music.folders[0]).toMatchObject({ name: 'songs', path: root });
+
+    let lib = await call<MusicLibrary>('POST', '/music/rescan');
+    for (let i = 0; i < 50 && (lib.scanning || !lib.scannedAt); i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      lib = await call<MusicLibrary>('GET', '/music/library');
+    }
+    expect(lib.tracks).toHaveLength(1);
+    expect(lib.tracks[0]).toMatchObject({ title: 'はじめの曲', track: 1, dir: 'Album' });
+    expect(lib.folders[0]).toMatchObject({ ok: true, count: 1 });
+
+    const part = await fetch(`${base}/api/music/stream/${lib.tracks[0].id}`, { headers: { Range: 'bytes=100-199' } });
+    expect(part.status).toBe(206);
+    expect(part.headers.get('content-type')).toBe('audio/mpeg');
+    expect((await part.arrayBuffer()).byteLength).toBe(100);
+
+    expect((await fetch(`${base}/api/music/stream/../../etc`)).status).toBe(404);
+    expect((await fetch(`${base}/api/music/stream/zzzz`)).status).toBe(400);
+    expect((await fetch(`${base}/api/music/cover/..%2Fsettings.json`)).status).toBe(400);
   });
 });
 

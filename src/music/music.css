@@ -1,0 +1,921 @@
+/* 音楽プレイヤー（タイル・ライブラリ・全画面） */
+
+.mu-tile {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  isolation: isolate;
+}
+
+/* 再生中のジャケットをぼかして背景に */
+.mu-tile::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--tile-padding, 16px) * -1);
+  background: var(--mu-bg) center / cover no-repeat;
+  filter: blur(28px) saturate(140%);
+  opacity: 0.35;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.mu-tile.is-wide {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.mu-tile.is-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- ジャケット */
+
+.mu-jacket {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--chip-bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mu-jacket--empty {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, hsl(var(--h, 260), 70%, 62%), hsl(calc(var(--h, 260) + 40), 70%, 42%));
+}
+
+.mu-jacket.is-round {
+  border-radius: 50%;
+}
+
+/* ---------------------------------------------------------------- 再生中 */
+
+.mu-now {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mu-tile.is-wide .mu-now {
+  flex: 0 0 clamp(220px, 36%, 380px);
+}
+
+.mu-now-jacket-btn,
+.mu-row-jacket-btn,
+.mu-xs-jacket {
+  all: unset;
+  cursor: pointer;
+  display: block;
+}
+
+.mu-tile .mu-now-jacket-btn {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mu-now-jacket {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
+
+.mu-title {
+  width: 100%;
+  min-width: 0;
+}
+
+.mu-title.is-center {
+  text-align: center;
+}
+
+.mu-title-main,
+.mu-title-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-title-main {
+  font-weight: 750;
+}
+
+.mu-title-sub {
+  color: var(--text-2);
+  font-size: 0.82em;
+}
+
+.mu-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 2cqw, 14px);
+  flex: none;
+}
+
+.mu-ctl,
+.mu-play,
+.mu-icon-btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--text-1);
+  transition: transform 0.12s, background 0.15s, color 0.15s;
+}
+
+.mu-ctl {
+  width: 2.3em;
+  height: 2.3em;
+}
+
+.mu-ctl:active,
+.mu-play:active,
+.mu-icon-btn:active {
+  transform: scale(0.9);
+}
+
+.mu-ctl:disabled,
+.mu-play:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mu-ctl.is-on {
+  color: var(--accent);
+}
+
+.mu-ctl.is-fav,
+.mu-icon-btn.is-fav,
+.mu-fav-mark {
+  color: #ef476f;
+}
+
+.mu-badge {
+  position: absolute;
+  top: 0.15em;
+  right: 0.1em;
+  font-size: 0.6em;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.mu-play {
+  width: 2.9em;
+  height: 2.9em;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.mu-icon-btn {
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+  color: var(--text-2);
+}
+
+.mu-icon-btn.is-big {
+  width: 2.6em;
+  height: 2.6em;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.mu-seek {
+  width: 100%;
+}
+
+.mu-seek input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mu-seek input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--chip-bg) var(--p, 0%));
+}
+
+.mu-seek input::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--chip-bg) var(--p, 0%));
+}
+
+.mu-seek input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.mu-seek input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.mu-seek.is-compact input {
+  height: 14px;
+}
+
+.mu-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72em;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mu-now-links {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.mu-hint {
+  text-align: center;
+  font-size: 0.78em;
+  color: var(--text-3);
+}
+
+/* 小さいタイル（ジャケットは高さに合わせた正方形） */
+.mu-tile.is-row .mu-row-jacket-btn {
+  flex: none;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.mu-tile.is-row .mu-row-jacket-btn .mu-jacket,
+.mu-xs-jacket .mu-jacket {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.mu-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mu-tile.is-xs {
+  display: grid;
+  place-items: center;
+}
+
+.mu-tile .mu-xs-jacket {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mu-tile .mu-xs-play {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- ボタン類 */
+
+.mu-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.42em 0.9em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  border: 1px solid var(--line);
+  font-weight: 650;
+  font-size: 0.88em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.mu-btn:active {
+  transform: scale(0.96);
+}
+
+.mu-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mu-btn.is-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+.mu-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.mu-btn.is-fav {
+  color: #ef476f;
+  border-color: color-mix(in srgb, #ef476f 50%, transparent);
+}
+
+.mu-btn.is-danger {
+  background: #d7263d;
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ---------------------------------------------------------------- ライブラリ */
+
+.mu-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mu-library {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mu-toolbar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mu-tabs,
+.mu-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mu-chips {
+  flex-wrap: wrap;
+}
+
+.mu-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mu-tabs .chip-btn {
+  flex: none;
+}
+
+.mu-tabs .chip-btn.is-active {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  font-weight: 700;
+}
+
+.mu-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.mu-search {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-3);
+}
+
+.mu-search input {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  padding: 0.42em 0;
+  font-size: 16px; /* iOS のズームを防ぐ */
+  color: var(--text-1);
+}
+
+.mu-select {
+  padding: 0.38em 0.6em;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 0.85em;
+}
+
+.mu-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mu-seg button {
+  all: unset;
+  cursor: pointer;
+  padding: 0.38em 0.7em;
+  font-size: 0.8em;
+  display: grid;
+  place-items: center;
+}
+
+.mu-seg button.is-on {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  font-weight: 700;
+}
+
+.mu-scan {
+  flex: none;
+  font-size: 0.8em;
+  color: var(--text-2);
+}
+
+.mu-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+
+.mu-empty {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 0.88em;
+}
+
+.mu-more {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  margin: 10px auto;
+  padding: 0.5em 1.2em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-size: 0.85em;
+}
+
+/* ジャケットの並び */
+.mu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--min, 140px), 1fr));
+  gap: 14px 12px;
+}
+
+.mu-library.is-compact .mu-grid {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--min, 140px) * 0.8), 1fr));
+}
+
+.mu-card {
+  position: relative;
+  min-width: 0;
+}
+
+.mu-card-main {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mu-card-main:active .mu-card-jacket {
+  transform: scale(0.97);
+}
+
+.mu-card-jacket {
+  transition: transform 0.12s;
+}
+
+.mu-card-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mu-card-title,
+.mu-card-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-card-title {
+  font-weight: 700;
+  font-size: 0.86em;
+}
+
+.mu-card-sub {
+  color: var(--text-2);
+  font-size: 0.76em;
+}
+
+.mu-card-play {
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.mu-card-fav {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  color: #ef476f;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* 曲のリスト */
+.mu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mu-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.mu-row + .mu-row {
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.mu-row.is-current {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.mu-row-main {
+  all: unset;
+  cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px;
+}
+
+.mu-row-jacket {
+  flex: none;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.mu-row-num {
+  flex: none;
+  width: 2em;
+  text-align: right;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85em;
+}
+
+.mu-row.is-current .mu-row-num,
+.mu-row.is-current .mu-row-title {
+  color: var(--accent);
+}
+
+.mu-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mu-row-title,
+.mu-row-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-row-title {
+  font-weight: 650;
+  font-size: 0.92em;
+}
+
+.mu-row-sub {
+  color: var(--text-2);
+  font-size: 0.76em;
+}
+
+.mu-row-time {
+  flex: none;
+  color: var(--text-3);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 詳細 */
+.mu-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mu-detail-head {
+  display: flex;
+  gap: 18px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.mu-detail-jacket,
+.mu-collage {
+  width: clamp(120px, 34%, 240px);
+  flex: none;
+}
+
+.mu-collage {
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 2px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--chip-bg);
+}
+
+.mu-collage .mu-jacket {
+  border-radius: 0;
+  box-shadow: none;
+  height: 100%;
+}
+
+.mu-detail-info {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.mu-detail-info h3,
+.mu-section-head h3 {
+  margin: 0;
+  font-size: 1.25em;
+  line-height: 1.25;
+}
+
+.mu-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mu-sub-head {
+  margin: 10px 0 2px;
+  font-size: 0.85em;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+}
+
+.mu-faint {
+  color: var(--text-3);
+  font-size: 0.8em;
+}
+
+.mu-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- 操作メニュー */
+
+.mu-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--overlay, rgba(0, 0, 0, 0.45));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  animation: fade-in 0.15s;
+}
+
+.mu-menu {
+  width: min(420px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: var(--sheet-bg);
+  color: var(--text-1);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+.mu-menu-title {
+  padding: 8px 12px 6px;
+  font-size: 0.82em;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-menu-item {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.mu-menu-item:active {
+  background: var(--chip-bg);
+}
+
+.mu-menu-item.is-cancel {
+  justify-content: center;
+  color: var(--text-2);
+}
+
+.mu-menu-form {
+  display: flex;
+  gap: 6px;
+  padding: 6px 4px;
+}
+
+.mu-menu-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- 全画面 */
+
+.mu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  /* 後ろのタイルが透けないよう、テーマの背景色の上にシートの色を重ねる */
+  background: linear-gradient(var(--sheet-bg), var(--sheet-bg)), var(--bg, #111);
+  color: var(--text-1);
+  animation: fade-in 0.2s;
+  font-size: 16px;
+}
+
+.mu-overlay-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 8px;
+}
+
+.mu-overlay-bar .mu-icon-btn.is-big {
+  background: var(--chip-bg);
+  color: var(--text-1);
+}
+
+.mu-overlay-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.1em;
+}
+
+.mu-overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+
+.mu-overlay-player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--sheet-bg) 85%, var(--accent) 15%);
+}
+
+.mu-mini-jacket {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.mu-overlay-now {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 560px) {
+  .mu-overlay-player {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .mu-overlay-player .mu-overlay-now {
+    flex: 1 1 0;
+  }
+
+  .mu-mini-jacket {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mu-overlay-player .mu-controls {
+    width: 100%;
+  }
+}

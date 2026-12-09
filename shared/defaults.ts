@@ -1,4 +1,4 @@
-import type { AppSettings, BoardsState, FeedSource, LayoutState } from './types';
+import type { AppSettings, BoardsState, FeedSource, LayoutState, MusicFolder } from './types';
 
 const yahoo = (id: string, name: string, cat: string, enabled = false): FeedSource => ({
   id,
@@ -88,6 +88,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lock: {
     enabled: false,
   },
+  music: {
+    folders: [],
+  },
   photos: {
     dir: '',
     intervalSec: 15,
@@ -121,7 +124,32 @@ export function mergeDeep<T>(base: T, override: unknown): T {
 }
 
 export function normalizeSettings(raw: unknown): AppSettings {
-  return mergeDeep(DEFAULT_SETTINGS, raw);
+  const s = mergeDeep(DEFAULT_SETTINGS, raw);
+  // 音楽フォルダ：パスのあるものだけ（ID が無ければ作る。同じパスは1つに）
+  const seen = new Set<string>();
+  s.music = {
+    folders: (Array.isArray(s.music?.folders) ? s.music.folders : [])
+      .filter((f): f is MusicFolder => !!f && typeof f === 'object' && typeof (f as MusicFolder).path === 'string' && (f as MusicFolder).path.trim() !== '')
+      .map((f) => {
+        const p = f.path.trim().replace(/^"(.*)"$/, '$1');
+        const id = typeof f.id === 'string' && /^[\w-]{1,40}$/.test(f.id) ? f.id : `m${simpleHash(p)}`;
+        const name = typeof f.name === 'string' && f.name.trim() ? f.name.trim().slice(0, 60) : p.split(/[\\/]/).filter(Boolean).pop() || p;
+        return { id, name, path: p };
+      })
+      .filter((f) => !seen.has(f.path.toLowerCase()) && !!seen.add(f.path.toLowerCase()))
+      .slice(0, 30),
+  };
+  return s;
+}
+
+/** 文字列から短い ID を作る（音楽フォルダ用） */
+function simpleHash(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
 }
 
 export function newId(prefix = ''): string {

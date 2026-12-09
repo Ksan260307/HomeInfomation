@@ -76,6 +76,13 @@ export interface FlyerStore {
   url: string;
 }
 
+/** 音楽フォルダ（PC 上のパス） */
+export interface MusicFolder {
+  id: string;
+  name: string;
+  path: string;
+}
+
 /** ショートカットタイルのボタン（アプリやサイトを開く） */
 export interface Shortcut {
   id: string;
@@ -152,6 +159,9 @@ export interface AppSettings {
   /** メイン画面のロック（リモコンから切り替え。編集・設定を禁止する） */
   lock: {
     enabled: boolean;
+  };
+  music: {
+    folders: MusicFolder[];
   };
   photos: {
     /** 写真フォルダのパス（空なら data/photos） */
@@ -244,6 +254,48 @@ export interface CalendarResponse {
   events: CalendarEvent[];
   errors: string[];
   fetchedAt: number;
+}
+
+/** 音楽ライブラリの曲 */
+export interface MusicTrack {
+  id: string;
+  folderId: string;
+  /** フォルダからの相対パス（/ 区切り） */
+  rel: string;
+  title: string;
+  artist: string;
+  albumArtist: string;
+  album: string;
+  /** アルバム（アルバムアーティスト＋アルバム名。タグが無ければフォルダ）ごとの ID */
+  albumKey: string;
+  track: number | null;
+  disc: number | null;
+  year: number | null;
+  genre: string;
+  /** 秒 */
+  duration: number | null;
+  /** ジャケット画像のファイル名（/api/music/cover/◯◯） */
+  cover?: string;
+  /** 曲が入っているフォルダの名前 */
+  dir: string;
+  /** ファイルの更新日時（「追加した順」に使う） */
+  addedAt: number;
+  size: number;
+}
+
+export interface MusicFolderStatus extends MusicFolder {
+  ok: boolean;
+  count: number;
+  error?: string;
+}
+
+export interface MusicLibrary {
+  folders: MusicFolderStatus[];
+  tracks: MusicTrack[];
+  scannedAt: number;
+  scanning: boolean;
+  progress: { done: number; total: number };
+  error?: string;
 }
 
 /** 地震情報（気象庁） */
