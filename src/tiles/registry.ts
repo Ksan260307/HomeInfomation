@@ -15,6 +15,7 @@ import { ShortcutTile } from './ShortcutTile';
 import type { TileComponentProps, TileDefinition } from './types';
 import { WeatherTile } from './WeatherTile';
 import { MORE_TILES } from './more/registry';
+import { MusicTile } from './MusicTile';
 import { WifiTile } from './WifiTile';
 
 // 地図ライブラリ（Leaflet）は雨雲レーダーを使うときだけ読み込む
@@ -393,6 +394,45 @@ export const TILE_DEFINITIONS: TileDefinition[] = [
       },
       { key: 'shuffle', label: 'シャッフル', type: 'toggle' },
       { key: 'interval', label: '切り替え間隔（秒・空欄なら設定値）', type: 'number', min: 3, max: 3600 },
+    ],
+  },
+  {
+    type: 'music',
+    name: '音楽プレイヤー',
+    description: 'PC のフォルダの曲を再生。ジャケット一覧・お気に入り・プレイリスト',
+    icon: '🎵',
+    category: 'tools',
+    defaultSize: { w: 4, h: 3 },
+    minSize: { w: 1, h: 1 },
+    component: MusicTile,
+    bare: false,
+    defaultProps: { layout: 'auto', tab: 'albums' },
+    options: [
+      {
+        key: 'layout',
+        label: '表示のしかた',
+        type: 'select',
+        options: [
+          { value: 'auto', label: '自動（大きいタイルではライブラリも表示）' },
+          { value: 'library', label: 'できるだけライブラリも表示' },
+          { value: 'compact', label: '再生中の曲と操作だけ' },
+        ],
+        help: '曲は 設定 → 音楽 で登録したフォルダから読み込みます',
+      },
+      {
+        key: 'tab',
+        label: '最初に開くライブラリ',
+        type: 'select',
+        options: [
+          { value: 'albums', label: 'アルバム（ジャケット）' },
+          { value: 'artists', label: 'アーティスト' },
+          { value: 'songs', label: '曲' },
+          { value: 'favorites', label: 'お気に入り' },
+          { value: 'recent', label: '最近・よく聴く' },
+          { value: 'playlists', label: 'プレイリスト' },
+          { value: 'folders', label: 'フォルダ' },
+        ],
+      },
     ],
   },
   ...MORE_TILES,

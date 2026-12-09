@@ -25,6 +25,7 @@ import { fetchJson, fetchRaw, fetchText, isHttpUrl } from './lib/http';
 import { parseIcs } from './lib/ics';
 import { buildAreaList, parseQuakes, parseWarnings, type AreaList } from './lib/jma';
 import { buildPhotoList, homeAlbumBase, type HomeAlbumGallery } from './lib/homeAlbum';
+import { MusicLibraryService } from './lib/music';
 import { KV_MAX_BYTES, isKvKey, kvSize, normalizeBoards, normalizeLayout } from './lib/normalize';
 import { mergeFeedItems, parseFeed } from './lib/rss';
 import { TIGERS_OFFICIAL_NEWS_URL, extractFlyers, parseTigersOfficial } from './lib/scrape';
@@ -79,6 +80,7 @@ export function createApp(opts: AppOptions) {
   const layoutStore = new JsonStore<LayoutState>(path.join(dataDir, 'layout.json'), () => structuredClone(EMPTY_LAYOUT), normalizeLayout);
   const boardsStore = new JsonStore<BoardsState>(path.join(dataDir, 'boards.json'), () => structuredClone(EMPTY_BOARDS), normalizeBoards);
   const cache = new TtlCache();
+  const music = new MusicLibraryService(path.join(dataDir, 'music'), async () => (await settingsStore.read()).music.folders);
   const remote = new RemoteHub();
   let timetree: { key: string; client: TimeTreeClient } | null = null;
 
@@ -522,6 +524,46 @@ export function createApp(opts: AppOptions) {
     const len = upstream.headers.get('content-length');
     if (len) res.setHeader('Content-Length', len);
     Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream).pipe(res);
+  });
+
+  // ------------------------------------------------------------------ 音楽プレイヤー（PC のフォルダの曲）
+  api.get('/music/library', async (_req, res) => {
+    res.json(await music.library());
+  });
+
+  api.post('/music/rescan', async (_req, res) => {
+    void music.scan();
+    res.json(await music.library());
+  });
+
+  const AUDIO_TYPES: Record<string, string> = {
+    '.mp3': 'audio/mpeg',
+    '.m4a': 'audio/mp4',
+    '.aac': 'audio/aac',
+    '.flac': 'audio/flac',
+    '.wav': 'audio/wav',
+    '.ogg': 'audio/ogg',
+    '.oga': 'audio/ogg',
+    '.opus': 'audio/ogg',
+  };
+
+  // 曲の配信（Range 対応なので途中から再生・シークできる）
+  api.get('/music/stream/:id', async (req, res) => {
+    const id = String(req.params.id);
+    if (!/^[a-f0-9]{16}$/.test(id)) throw new HttpError(400, '曲の指定が正しくありません');
+    const file = await music.fileOf(id);
+    if (!file) throw new HttpError(404, '曲が見つかりません');
+    res.sendFile(file, { headers: { 'Content-Type': AUDIO_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' }, dotfiles: 'allow' });
+  });
+
+  api.get('/music/cover/:name', async (req, res) => {
+    const name = String(req.params.name);
+    if (!/^[a-f0-9]{40}\.(jpg|png|webp)$/.test(name)) throw new HttpError(400, '画像の指定が正しくありません');
+    const file = path.join(music.coversDir, name);
+    if (!existsSync(file)) throw new HttpError(404, '画像が見つかりません');
+    // 名前は画像の中身から作っているので、ずっとキャッシュしてよい
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(file);
   });
 
   // ------------------------------------------------------------------ リモコン（スマホから表示端末を操作）

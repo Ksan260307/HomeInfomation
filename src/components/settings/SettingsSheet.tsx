@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newId } from '../../../shared/defaults';
-import type { Anniversary, ExportBundle, FeedSource, FlyerStore, GarbageRule, PublicSettings, Shortcut } from '../../../shared/types';
+import type { Anniversary, ExportBundle, FeedSource, FlyerStore, GarbageRule, MusicLibrary, PublicSettings, Shortcut } from '../../../shared/types';
 import { api } from '../../api/client';
 import { GRID_PRESETS, repairProfile } from '../../grid/layout';
 import { useRemote } from '../../hooks/useRemote';
@@ -14,7 +14,7 @@ import { Icon } from '../icons';
 import { Button, Field, Segmented, Sheet, Toggle } from '../ui';
 import './settings.css';
 
-type SectionId = 'display' | 'region' | 'wifi' | 'tigers' | 'news' | 'flyers' | 'calendar' | 'garbage' | 'anniv' | 'shortcuts' | 'photos' | 'data' | 'about';
+type SectionId = 'display' | 'region' | 'wifi' | 'tigers' | 'news' | 'flyers' | 'calendar' | 'garbage' | 'anniv' | 'shortcuts' | 'photos' | 'music' | 'data' | 'about';
 
 const SECTIONS: { id: SectionId; icon: string; label: string }[] = [
   { id: 'display', icon: '🎨', label: '表示・レイアウト' },
@@ -28,6 +28,7 @@ const SECTIONS: { id: SectionId; icon: string; label: string }[] = [
   { id: 'anniv', icon: '🎂', label: '記念日' },
   { id: 'shortcuts', icon: '🔗', label: 'ショートカット' },
   { id: 'photos', icon: '🖼️', label: '写真' },
+  { id: 'music', icon: '🎵', label: '音楽' },
   { id: 'data', icon: '💾', label: 'データ管理' },
   { id: 'about', icon: 'ℹ️', label: '使い方・情報源' },
 ];
@@ -811,6 +812,91 @@ function HomeAlbumField({ d, update }: { d: Draft; update: Update }) {
 }
 
 // ---------------------------------------------------------------------------
+// 音楽
+// ---------------------------------------------------------------------------
+
+function MusicSection({ d, update }: { d: Draft; update: Update }) {
+  const { data, reload } = useRemote<MusicLibrary>('/music/library', 30_000);
+  const [path, setPath] = useState('');
+  const [busy, setBusy] = useState(false);
+  const folders = d.music.folders;
+  const statusOf = (id: string) => data?.folders.find((f) => f.id === id);
+  const add = () => {
+    const p = path.trim().replace(/^"(.*)"$/, '$1');
+    if (!p) return;
+    update((x) => void x.music.folders.push({ id: newId('mf'), name: p.split(/[\\/]/).filter(Boolean).pop() || p, path: p }));
+    setPath('');
+  };
+  const rescan = async () => {
+    setBusy(true);
+    try {
+      await api.musicRescan();
+    } finally {
+      setBusy(false);
+      reload();
+    }
+  };
+  return (
+    <Section
+      title="音楽プレイヤー"
+      desc={
+        <>
+          PC のフォルダにある曲（mp3 / m4a / aac / flac / wav など）を、音楽プレイヤータイルで再生できます。曲名・アーティスト・アルバム・ジャケットは曲の情報（タグ）から読み取ります。ジャケットが曲に入っていないときは、同じフォルダの cover.jpg / folder.jpg などを使います。
+          <br />
+          フォルダはいくつでも登録できます。登録を外しても、フォルダや曲は消えません。
+        </>
+      }
+    >
+      <div className="row-editor">
+        {folders.map((f, i) => {
+          const st = statusOf(f.id);
+          return (
+            <div key={f.id} className="row-editor-row">
+              <input className="input row-name" value={f.name} placeholder="表示名" onChange={(e) => update((x) => void (x.music.folders[i].name = e.target.value))} aria-label="表示名" />
+              <input className="input row-url" value={f.path} placeholder="C:\Users\…\Music" onChange={(e) => update((x) => void (x.music.folders[i].path = e.target.value))} aria-label="フォルダの場所" />
+              <span className="mt-faint" style={{ minWidth: '6em' }}>
+                {st ? (st.ok ? `${st.count}曲` : `⚠️ ${st.error ?? '見つかりません'}`) : '保存後に読み込み'}
+              </span>
+              <button type="button" className="icon-btn" aria-label="登録を外す" onClick={() => update((x) => void (x.music.folders = x.music.folders.filter((_, j) => j !== i)))}>
+                <Icon name="trash" size={18} />
+              </button>
+            </div>
+          );
+        })}
+        <div className="row-editor-row">
+          <input
+            className="input row-url"
+            value={path}
+            placeholder="フォルダの場所を入力（例: C:\Users\○○\Music）"
+            onChange={(e) => setPath(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+            aria-label="追加するフォルダの場所"
+          />
+          <Button icon="plus" onClick={add} disabled={!path.trim()}>
+            フォルダを追加
+          </Button>
+        </div>
+      </div>
+      <Field
+        label="ライブラリ"
+        help={
+          data
+            ? data.scanning
+              ? `読み込み中… ${data.progress.done} / ${data.progress.total}`
+              : `${data.tracks.length}曲${data.scannedAt ? `（${new Date(data.scannedAt).toLocaleString('ja-JP')} に読み込み）` : ''}。曲を増やしたり消したりしたら「読み込み直す」を押してください（変わった曲だけ読み直すので速く終わります）。`
+            : '確認中…'
+        }
+      >
+        <Button icon="refresh" onClick={() => void rescan()} disabled={busy || !!data?.scanning}>
+          読み込み直す
+        </Button>
+      </Field>
+      <p className="mt-faint">エクスプローラーでフォルダを開き、アドレス欄に表示される場所（パス）をコピーして貼り付けると簡単です。フォルダの登録を変えたら「保存」を押してください。</p>
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // データ管理（エクスポート / インポート）
 // ---------------------------------------------------------------------------
 
@@ -1064,6 +1150,7 @@ export default function SettingsSheet({ onClose }: { onClose(): void }) {
           {section === 'anniv' && <AnnivSection {...props} />}
           {section === 'shortcuts' && <ShortcutsSection {...props} />}
           {section === 'photos' && <PhotosSection {...props} />}
+          {section === 'music' && <MusicSection {...props} />}
           {section === 'data' && <DataSection />}
           {section === 'about' && <AboutSection />}
         </div>

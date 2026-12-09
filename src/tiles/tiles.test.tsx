@@ -66,6 +66,16 @@ const FIXTURES: Record<string, unknown> = {
     items: [{ id: 'q1', at: now - 3600_000, place: '大阪府北部', magnitude: 4.1, maxIntensity: '3', localIntensity: '2', depthKm: 10 }],
     fetchedAt: now,
   },
+  '/api/music/library': {
+    folders: [{ id: 'f', name: 'Music', path: 'C:/Music', ok: true, count: 2 }],
+    tracks: [
+      { id: 'a1', folderId: 'f', rel: 'A/1.mp3', title: 'One', artist: 'X', albumArtist: '', album: 'A', albumKey: 'k1', track: 1, disc: null, year: 2020, genre: '', duration: 120, dir: 'A', addedAt: 1, size: 1 },
+      { id: 'a2', folderId: 'f', rel: 'B/2.mp3', title: 'Two', artist: 'Y', albumArtist: '', album: 'B', albumKey: 'k2', track: 1, disc: null, year: 2021, genre: '', duration: 90, dir: 'B', addedAt: 2, size: 1 },
+    ],
+    scannedAt: now,
+    scanning: false,
+    progress: { done: 2, total: 2 },
+  },
   '/api/photos': { dir: 'C:/photos', files: [{ name: 'a.jpg', url: '/api/photos/file/a.jpg' }] },
 };
 

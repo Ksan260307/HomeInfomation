@@ -33,6 +33,18 @@ export function sharedKey(type: string, shareId: unknown): string {
   return id ? `${type}.${id}` : type;
 }
 
+/** 共有データを書き換える（フックの外からも使える）。画面にはすぐ反映し、裏でサーバーへ保存する */
+export function updateShared<T>(key: string, fallback: T, next: T | ((cur: T) => T)) {
+  const { boards, setBoards, toast } = useApp.getState();
+  const cur = (boards.kv?.[key] as T | undefined) ?? fallback;
+  const resolved = typeof next === 'function' ? (next as (c: T) => T)(cur) : next;
+  setBoards({ ...boards, kv: { ...boards.kv, [key]: resolved } });
+  api
+    .putKv(key, resolved)
+    .then((b) => useApp.getState().setBoards(b))
+    .catch((e: Error) => toast(`保存できませんでした: ${e.message}`, 'error'));
+}
+
 export function useShared<T>(key: string, fallback: T): [T, (next: T | ((cur: T) => T)) => void] {
   const stored = useApp((s) => s.boards.kv?.[key]) as T | undefined;
   const value = stored ?? fallback;
@@ -43,16 +55,7 @@ export function useShared<T>(key: string, fallback: T): [T, (next: T | ((cur: T)
   }, []);
 
   const set = useCallback(
-    (next: T | ((cur: T) => T)) => {
-      const { boards, setBoards, toast } = useApp.getState();
-      const cur = (boards.kv?.[key] as T | undefined) ?? fallback;
-      const resolved = typeof next === 'function' ? (next as (c: T) => T)(cur) : next;
-      setBoards({ ...boards, kv: { ...boards.kv, [key]: resolved } });
-      api
-        .putKv(key, resolved)
-        .then((b) => useApp.getState().setBoards(b))
-        .catch((e: Error) => toast(`保存できませんでした: ${e.message}`, 'error'));
-    },
+    (next: T | ((cur: T) => T)) => updateShared(key, fallback, next),
     // fallback はリテラルで渡されることが多いので依存に入れない（初回の値で十分）
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key],

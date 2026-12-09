@@ -1,4 +1,4 @@
-import type { BoardsState, ExportBundle, LayoutState, PublicSettings } from '../../shared/types';
+import type { BoardsState, ExportBundle, LayoutState, MusicLibrary, PublicSettings } from '../../shared/types';
 
 export class ApiError extends Error {
   constructor(
@@ -47,6 +47,7 @@ export const api = {
   clearDone: (list: string) => request<BoardsState>('POST', `/lists/${list}/clear-done`),
   /** タイルの共有データを保存する（null で削除） */
   putKv: (key: string, value: unknown) => request<BoardsState>('PUT', `/kv/${encodeURIComponent(key)}`, { value }),
+  musicRescan: () => request<MusicLibrary>('POST', '/music/rescan'),
 
   setLock: (enabled: boolean) => request<{ enabled: boolean }>('PUT', '/lock', { enabled }),
 
