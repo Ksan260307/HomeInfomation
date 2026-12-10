@@ -3,12 +3,15 @@ import type { MusicTrack } from '../../shared/types';
 import { Icon } from '../components/icons';
 import { unlockAudio } from '../lib/sound';
 import { formatDuration, trackArtist } from './library';
-import { coverUrl, setupMediaSession, usePlayer } from './player';
+import { coverUrl, setupMediaSession, usePlayer, type CoverSize } from './player';
 import type { MusicApi } from './useMusic';
 
-/** ジャケット（無ければ曲名から色を決めた音符のカード） */
-export function Jacket({ cover, title = '', className = '', style }: { cover?: string; title?: string; className?: string; style?: CSSProperties }) {
-  if (cover) return <img className={`mu-jacket ${className}`} style={style} src={coverUrl(cover)} alt="" loading="lazy" draggable={false} />;
+/**
+ * ジャケット（無ければ曲名から色を決めた音符のカード）。
+ * px は取り寄せるサムネイルの大きさ。表示する大きさ（高解像度の画面では約2倍）に合わせて選ぶ
+ */
+export function Jacket({ cover, title = '', className = '', style, px = 256 }: { cover?: string; title?: string; className?: string; style?: CSSProperties; px?: CoverSize }) {
+  if (cover) return <img className={`mu-jacket ${className}`} style={style} src={coverUrl(cover, px)} alt="" loading="lazy" decoding="async" draggable={false} />;
   let h = 0;
   for (const c of title) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
@@ -129,7 +132,7 @@ export function QueueList({ onPick }: { onPick?: () => void }) {
               onPick?.();
             }}
           >
-            <Jacket cover={t.cover} title={t.album || t.title} className="mu-row-jacket" />
+            <Jacket cover={t.cover} title={t.album || t.title} className="mu-row-jacket" px={128} />
             <span className="mu-row-text">
               <span className="mu-row-title">{t.title}</span>
               <span className="mu-row-sub">{trackArtist(t)}</span>

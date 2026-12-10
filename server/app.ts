@@ -25,7 +25,7 @@ import { fetchJson, fetchRaw, fetchText, isHttpUrl } from './lib/http';
 import { parseIcs } from './lib/ics';
 import { buildAreaList, parseQuakes, parseWarnings, type AreaList } from './lib/jma';
 import { buildPhotoList, homeAlbumBase, type HomeAlbumGallery } from './lib/homeAlbum';
-import { MusicLibraryService } from './lib/music';
+import { MusicLibraryService, THUMB_SIZES } from './lib/music';
 import { KV_MAX_BYTES, isKvKey, kvSize, normalizeBoards, normalizeLayout } from './lib/normalize';
 import { mergeFeedItems, parseFeed } from './lib/rss';
 import { TIGERS_OFFICIAL_NEWS_URL, extractFlyers, parseTigersOfficial } from './lib/scrape';
@@ -559,8 +559,11 @@ export function createApp(opts: AppOptions) {
   api.get('/music/cover/:name', async (req, res) => {
     const name = String(req.params.name);
     if (!/^[a-f0-9]{40}\.(jpg|png|webp)$/.test(name)) throw new HttpError(400, '画像の指定が正しくありません');
-    const file = path.join(music.coversDir, name);
-    if (!existsSync(file)) throw new HttpError(404, '画像が見つかりません');
+    const original = path.join(music.coversDir, name);
+    if (!existsSync(original)) throw new HttpError(404, '画像が見つかりません');
+    // w を付けると、その大きさに縮めたサムネイル（WebP）を返す。一覧が軽くなる
+    const w = Number(req.query.w);
+    const file = (THUMB_SIZES as readonly number[]).includes(w) ? await music.thumbnail(name, w) : original;
     // 名前は画像の中身から作っているので、ずっとキャッシュしてよい
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.sendFile(file);
