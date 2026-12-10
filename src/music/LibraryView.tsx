@@ -167,7 +167,7 @@ function TrackList({
                 {numbers ? (
                   <span className="mu-row-num">{isCur ? (playing ? '♪' : '❚❚') : `${multiDisc ? `${t.disc ?? 1}-` : ''}${t.track ?? i + 1}`}</span>
                 ) : (
-                  showJacket && <Jacket cover={t.cover} title={t.album || t.title} className="mu-row-jacket" />
+                  showJacket && <Jacket cover={t.cover} title={t.album || t.title} className="mu-row-jacket" px={128} />
                 )}
                 <span className="mu-row-text">
                   <span className="mu-row-title">{t.title}</span>
@@ -216,7 +216,7 @@ function AlbumGrid({ albums, mode, size, onOpen, music }: { albums: Album[]; mod
           {albums.slice(0, limit).map((a) => (
             <div key={a.key} className="mu-card">
               <button type="button" className="mu-card-main" onClick={() => onOpen(a.key)} aria-label={`${a.title}（${a.artist}）`}>
-                <Jacket cover={a.cover} title={a.title} className="mu-card-jacket" />
+                <Jacket cover={a.cover} title={a.title} className="mu-card-jacket" px={size === 's' ? 256 : size === 'l' ? 512 : 384} />
                 {size !== 's' && (
                   <span className="mu-card-text">
                     <span className="mu-card-title">{a.title}</span>
@@ -236,7 +236,7 @@ function AlbumGrid({ albums, mode, size, onOpen, music }: { albums: Album[]; mod
           {albums.slice(0, limit).map((a) => (
             <li key={a.key} className="mu-row">
               <button type="button" className="mu-row-main" onClick={() => onOpen(a.key)}>
-                <Jacket cover={a.cover} title={a.title} className="mu-row-jacket" />
+                <Jacket cover={a.cover} title={a.title} className="mu-row-jacket" px={128} />
                 <span className="mu-row-text">
                   <span className="mu-row-title">
                     {music.isFavAlbum(a.key) && <span className="mu-fav-mark">♥ </span>}
@@ -288,7 +288,7 @@ function AlbumDetail({ album, music, onArtist }: { album: Album; music: MusicApi
   return (
     <div className="mu-detail">
       <div className="mu-detail-head">
-        <Jacket cover={album.cover} title={album.title} className="mu-detail-jacket" />
+        <Jacket cover={album.cover} title={album.title} className="mu-detail-jacket" px={512} />
         <div className="mu-detail-info">
           <h3>{album.title}</h3>
           <button type="button" className="link-btn" onClick={() => onArtist(album.artist)}>
@@ -329,7 +329,7 @@ function PlaylistDetail({ id, music }: { id: string; music: MusicApi }) {
       <div className="mu-detail-head">
         <div className="mu-collage">
           {tracks.slice(0, 4).map((t, i) => (
-            <Jacket key={i} cover={t.cover} title={t.album} />
+            <Jacket key={i} cover={t.cover} title={t.album} px={256} />
           ))}
         </div>
         <div className="mu-detail-info">
@@ -569,7 +569,7 @@ export function LibraryView({ music, initialTab, compact = false }: { music: Mus
               {artists.map((a) => (
                 <div key={a.name} className="mu-card">
                   <button type="button" className="mu-card-main" onClick={() => open({ kind: 'artist', name: a.name })}>
-                    <Jacket cover={a.cover} title={a.name} className="mu-card-jacket is-round" />
+                    <Jacket cover={a.cover} title={a.name} className="mu-card-jacket is-round" px={prefs.size === 'l' ? 512 : prefs.size === 's' ? 256 : 384} />
                     <span className="mu-card-text">
                       <span className="mu-card-title">{a.name}</span>
                       <span className="mu-card-sub">
@@ -585,7 +585,7 @@ export function LibraryView({ music, initialTab, compact = false }: { music: Mus
               {artists.map((a) => (
                 <li key={a.name} className="mu-row">
                   <button type="button" className="mu-row-main" onClick={() => open({ kind: 'artist', name: a.name })}>
-                    <Jacket cover={a.cover} title={a.name} className="mu-row-jacket is-round" />
+                    <Jacket cover={a.cover} title={a.name} className="mu-row-jacket is-round" px={128} />
                     <span className="mu-row-text">
                       <span className="mu-row-title">{a.name}</span>
                       <span className="mu-row-sub">
@@ -679,7 +679,7 @@ export function LibraryView({ music, initialTab, compact = false }: { music: Mus
             {folders.map((f) => (
               <li key={f.key} className="mu-row">
                 <button type="button" className="mu-row-main" onClick={() => open({ kind: 'folder', key: f.key })}>
-                  <Jacket cover={f.cover} title={f.name} className="mu-row-jacket" />
+                  <Jacket cover={f.cover} title={f.name} className="mu-row-jacket" px={128} />
                   <span className="mu-row-text">
                     <span className="mu-row-title">📁 {f.name}</span>
                     <span className="mu-row-sub">

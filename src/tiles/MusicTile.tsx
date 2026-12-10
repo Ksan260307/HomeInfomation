@@ -33,7 +33,7 @@ function LibraryOverlay({ music, onClose, initialTab, initialQueue = false }: { 
       </header>
       <div className="mu-overlay-body">{queue ? <div className="mu-scroll"><QueueList /></div> : <LibraryView music={music} initialTab={initialTab} />}</div>
       <footer className="mu-overlay-player">
-        <Jacket cover={t?.cover} title={t?.album || t?.title} className="mu-mini-jacket" />
+        <Jacket cover={t?.cover} title={t?.album || t?.title} className="mu-mini-jacket" px={128} />
         <div className="mu-overlay-now">
           <TrackTitle t={t} />
           <SeekBar compact />
@@ -58,7 +58,8 @@ export function MusicTile({ props }: TileComponentProps) {
   const startTab = (typeof props.tab === 'string' ? props.tab : undefined) as MusicTab | undefined;
   const layout = String(props.layout || 'auto');
   const inline = layout === 'library' ? size.width >= 420 && size.height >= 260 : layout === 'auto' && size.width >= 640 && size.height >= 300;
-  const bg = t?.cover ? ({ '--mu-bg': `url("${coverUrl(t.cover)}")` } as CSSProperties) : undefined;
+  // 背景はぼかすので小さいサムネイルで十分
+  const bg = t?.cover ? ({ '--mu-bg': `url("${coverUrl(t.cover, 128)}")` } as CSSProperties) : undefined;
   const openLib = () => setOpen('library');
   const overlay = open && <LibraryOverlay music={music} onClose={() => setOpen(null)} initialTab={startTab} initialQueue={open === 'queue'} />;
 
@@ -67,7 +68,7 @@ export function MusicTile({ props }: TileComponentProps) {
     return (
       <div className="mu-tile is-xs" style={bg}>
         <button type="button" className="mu-xs-jacket" aria-label="ライブラリを開く" onClick={openLib}>
-          <Jacket cover={t?.cover} title={t?.album || t?.title || 'music'} />
+          <Jacket cover={t?.cover} title={t?.album || t?.title || 'music'} px={256} />
         </button>
         <PlayButton className="mu-play mu-xs-play" size={18} />
         {overlay}
@@ -80,7 +81,7 @@ export function MusicTile({ props }: TileComponentProps) {
     return (
       <div className="mu-tile is-row" style={bg}>
         <button type="button" className="mu-row-jacket-btn" aria-label="ライブラリを開く" onClick={openLib}>
-          <Jacket cover={t?.cover} title={t?.album || t?.title} />
+          <Jacket cover={t?.cover} title={t?.album || t?.title} px={256} />
         </button>
         <div className="mu-row-body">
           <TrackTitle t={t} />
@@ -95,7 +96,7 @@ export function MusicTile({ props }: TileComponentProps) {
   const player = (
     <div className="mu-now">
       <button type="button" className="mu-now-jacket-btn" aria-label="ライブラリを開く" onClick={openLib}>
-        <Jacket cover={t?.cover} title={t?.album || t?.title} className="mu-now-jacket" />
+        <Jacket cover={t?.cover} title={t?.album || t?.title} className="mu-now-jacket" px={size.height > 420 || size.width > 420 ? 512 : 384} />
       </button>
       <TrackTitle t={t} center />
       <SeekBar />

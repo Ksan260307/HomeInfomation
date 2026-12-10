@@ -8,6 +8,9 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { MusicFolder, MusicFolderStatus, MusicLibrary, MusicTrack } from '../../shared/types';
 
+/** ジャケットのサムネイルの大きさ（一辺のピクセル数） */
+export const THUMB_SIZES = [128, 256, 384, 512] as const;
+
 export const AUDIO_EXT = /\.(mp3|m4a|aac|flac|wav|ogg|oga|opus)$/i;
 const COVER_NAMES = /^(cover|folder|front|album|albumart|jacket)\.(jpe?g|png|webp)$/i;
 const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
@@ -261,12 +264,64 @@ export class MusicLibraryService {
     return name;
   }
 
-  /** 使われなくなったジャケット画像を消す */
+  /** 使われなくなったジャケット画像（とサムネイル）を消し、新しいジャケットのサムネイルを先に作っておく */
   private async pruneCovers(tracks: MusicTrack[]) {
-    const used = new Set(tracks.map((t) => t.cover).filter(Boolean));
+    const used = new Set(tracks.map((t) => t.cover).filter((c): c is string => !!c));
     for (const name of await fs.readdir(this.coversDir).catch(() => [] as string[])) {
       if (!used.has(name)) await fs.unlink(path.join(this.coversDir, name)).catch(() => {});
     }
+    const bases = new Set([...used].map((n) => n.replace(/\.\w+$/, '')));
+    for (const name of await fs.readdir(this.thumbsDir).catch(() => [] as string[])) {
+      if (!bases.has(name.split('-')[0])) await fs.unlink(path.join(this.thumbsDir, name)).catch(() => {});
+    }
+    // 一覧でよく使う大きさは裏で作っておく（最初に開いたときも軽く表示できるように）
+    void this.warmThumbs([...used]);
+  }
+
+  // ---------------------------------------------------------------- サムネイル
+
+  get thumbsDir() {
+    return path.join(this.dir, 'thumbs');
+  }
+
+  private thumbJobs = new Map<string, Promise<string>>();
+
+  /**
+   * ジャケットを指定の大きさ（正方形・WebP）に縮めた画像のパスを返す。作ったものは保存して使い回す。
+   * 縮められないとき（画像が壊れているなど）は元の画像を返す。
+   */
+  async thumbnail(name: string, size: number): Promise<string> {
+    const src = path.join(this.coversDir, name);
+    const out = path.join(this.thumbsDir, `${name.replace(/\.\w+$/, '')}-${size}.webp`);
+    if (existsSync(out)) return out;
+    const key = `${name}@${size}`;
+    let job = this.thumbJobs.get(key);
+    if (!job) {
+      job = (async () => {
+        try {
+          await fs.mkdir(this.thumbsDir, { recursive: true });
+          const sharp = (await import('sharp')).default;
+          // Windows では画像ファイルを開いたままにすると消せなくなるため、キャッシュを使わない
+          sharp.cache(false);
+          const tmp = `${out}.${process.pid}.tmp`;
+          await sharp(src).rotate().resize(size, size, { fit: 'cover', withoutEnlargement: true }).webp({ quality: 78 }).toFile(tmp);
+          await fs.rename(tmp, out);
+          return out;
+        } catch {
+          return src;
+        } finally {
+          this.thumbJobs.delete(key);
+        }
+      })();
+      this.thumbJobs.set(key, job);
+    }
+    return job;
+  }
+
+  private async warmThumbs(names: string[]) {
+    await mapLimit(names, 2, async (n) => {
+      for (const size of [128, 256]) await this.thumbnail(n, size);
+    });
   }
 
   /** 曲 ID から実際のファイルを求める（登録したフォルダの中にある場合だけ） */

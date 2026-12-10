@@ -11,7 +11,9 @@ import { updateShared } from '../hooks/useShared';
 export type RepeatMode = 'off' | 'all' | 'one';
 
 export const streamUrl = (t: Pick<MusicTrack, 'id'>) => `/api/music/stream/${t.id}`;
-export const coverUrl = (name?: string) => (name ? `/api/music/cover/${name}` : '');
+/** ジャケットのサムネイルの大きさ（PC 側で縮めて保存したもの。一覧が軽くなる） */
+export type CoverSize = 128 | 256 | 384 | 512;
+export const coverUrl = (name?: string, size?: CoverSize) => (name ? `/api/music/cover/${name}${size ? `?w=${size}` : ''}` : '');
 
 interface PlayerState {
   queue: MusicTrack[];
@@ -324,7 +326,7 @@ function updateMediaSession(t: MusicTrack) {
       title: t.title,
       artist: t.artist || t.albumArtist,
       album: t.album,
-      artwork: t.cover ? [{ src: new URL(coverUrl(t.cover), location.href).href, sizes: '512x512' }] : [],
+      artwork: t.cover ? [{ src: new URL(coverUrl(t.cover, 512), location.href).href, sizes: '512x512', type: 'image/webp' }] : [],
     });
   } catch {
     /* 対応していない環境 */

@@ -196,6 +196,7 @@ describe('music player', () => {
     expect((await fetch(`${base}/api/music/stream/../../etc`)).status).toBe(404);
     expect((await fetch(`${base}/api/music/stream/zzzz`)).status).toBe(400);
     expect((await fetch(`${base}/api/music/cover/..%2Fsettings.json`)).status).toBe(400);
+    expect((await fetch(`${base}/api/music/cover/${'c'.repeat(40)}.jpg?w=128`)).status).toBe(404);
   });
 });
 
